@@ -496,7 +496,25 @@ function makeSession(bot, { Movements, goals }, clock = Date.now) {
       const p = bot.findBlocks({ matching: mature, maxDistance: options.scanRadius, count: 32 })
         .filter(p => inside(p) && available(p))
         .sort((a,b) => bot.entity.position.distanceTo(a)-bot.entity.position.distanceTo(b))[0];
-      if (!p) break;
+      if (!p) {
+  const hasSurplus = [...FARM_ITEMS].some(name =>
+    surplus(items(), name, options) > 0
+  );
+
+  if (hasSurplus && clock() >= nextStorage) {
+    console.log('[Farm] Waiting for crops. Organizing storage.');
+
+    await store(id);
+
+    return;
+  }
+
+  idleReason = hasSurplus
+    ? 'Waiting to retry storage'
+    : 'Waiting for mature crops';
+
+  return;
+}
       try { if (!await harvest(p, id)) defer(p); }
       catch (err) { if (err.message === CANCEL) throw err; defer(p); console.log('[Farm] Plot skipped: ' + err.message); }
     }
