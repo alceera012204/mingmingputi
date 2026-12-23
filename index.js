@@ -239,49 +239,142 @@ function makeSession(bot, { Movements, goals }, clock = Date.now) {
       .sort((a,b) => bot.entity.position.distanceTo(a) - bot.entity.position.distanceTo(b));
   }
   async function store(id) {
-    nextStorage = clock() + 30000;
-    const names = [...FARM_ITEMS].filter(n => surplus(items(), n, options) > 0);
-    if (!names.length) return;
-    const positions = chestPositions();
-    const selected = [];
-    for (let i = 0; i < Math.min(4, positions.length); i++) {
-      selected.push(positions[(chestCursor + i) % positions.length]);
-    }
-    if (positions.length) chestCursor = (chestCursor + selected.length) % positions.length;
-    for (const p of selected) {
-      check(id);
-      if (!names.some(n => surplus(items(), n, options) > 0)) break;
-      try {
-        await travel(p, id, 2);
-        check(id);
-        const b = bot.blockAt(p);
-        if (!storageInside(p) || !['chest','trapped_chest'].includes(b?.name)) continue;
-        const chest = await bot.openContainer(b);
-        container = chest;
-        try {
-          check(id);
-          for (const name of names) {
-            check(id);
-            let amount = surplus(items(), name, options);
-            if (!amount || !matchingChest(chest.containerItems(), name)) continue;
-            const item = items().find(i => i.name === name);
-            if (!item) continue;
-            amount = Math.min(amount, item.count);
-            await chest.deposit(item.type, item.metadata ?? null, amount);
-            stored += amount;
-            console.log('[Storage] Stored ' + amount + ' ' + name);
-          }
-        } finally {
-          try { chest.close(); } catch {}
-          if (container === chest) container = null;
-        }
-      } catch (err) {
-        if (err.message === CANCEL) throw err;
-        defer(p);
-        console.log('[Storage] Skipped chest: ' + err.message);
-      }
+  nextStorage = clock() + 30000;
+
+  const dimension = bot.game?.dimension;
+
+  const wanted = () =>
+    [...FARM_ITEMS].filter(name =>
+      surplus(items(), name, options) > 0
+    );
+
+  if (!wanted().length) return;
+
+  const positions = chestPositions();
+
+  if (!positions.length) return;
+
+  // Prioritize remembered matching chests.
+  const selected = positions.filter(p =>
+    wanted().includes(
+      getRememberedItem(dimension, p)
+    )
+  ).slice(0, 2);
+
+  // Continue discovering other chests.
+  const browse = [...positions].sort((a, b) =>
+    keyOf(a).localeCompare(keyOf(b))
+  );
+
+  for (
+    let i = 0;
+    i < browse.length && selected.length < 4;
+    i++
+  ) {
+    const p = browse[chestCursor % browse.length];
+    chestCursor++;
+
+    if (!selected.some(s => keyOf(s) === keyOf(p))) {
+      selected.push(p);
     }
   }
+
+  chestCursor %= browse.length;
+
+  for (const p of selected) {
+    check(id);
+
+    if (!wanted().length) break;
+
+    try {
+      await travel(p, id, 2);
+      check(id);
+
+      const block = bot.blockAt(p);
+
+      if (
+        !storageInside(p) ||
+        !['chest', 'trapped_chest'].includes(block?.name)
+      ) continue;
+
+      const chest = await bot.openContainer(block);
+      container = chest;
+
+      try {
+        check(id);
+
+        const contents = chest.containerItems();
+        const name = contents[0]?.name;
+
+        // Reject empty, mixed or non-farm chests.
+        if (
+          !name ||
+          !FARM_ITEMS.has(name) ||
+          !matchingChest(contents, name)
+        ) {
+          rememberChest(dimension, p, null);
+          continue;
+        }
+
+        // Remember verified crop chest.
+        rememberChest(dimension, p, name);
+
+        if (!wanted().includes(name)) continue;
+
+        for (let i = 0; i < 8; i++) {
+          check(id);
+
+          // Verify contents again before depositing.
+          if (!matchingChest(chest.containerItems(), name)) {
+            rememberChest(dimension, p, null);
+            break;
+          }
+
+          const amount = surplus(items(), name, options);
+
+          if (amount <= 0) break;
+
+          const item = items().find(i => i.name === name);
+
+          if (!item) break;
+
+          const depositAmount = Math.min(amount, item.count);
+
+          await chest.deposit(
+            item.type,
+            item.metadata ?? null,
+            depositAmount
+          );
+
+          stored += depositAmount;
+
+          console.log(
+            '[Storage] Stored ' + depositAmount + ' ' + name
+          );
+        }
+
+      } finally {
+        try { chest.close(); } catch {}
+
+        if (container === chest) {
+          container = null;
+        }
+      }
+
+    } catch (err) {
+      if (err.message === CANCEL) throw err;
+
+      defer(p);
+
+      console.log('[Storage] Skipped chest:', err.message);
+    }
+  }
+
+  // Continue searching on subsequent farming cycles.
+  if (wanted().length) {
+    nextStorage = clock() + 4000;
+  }
+}
   async function equipDefense(id) {
     check(id, true);
     const weapon = bestWeapon(items());
