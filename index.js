@@ -456,6 +456,51 @@ if (active) active.name = 'Storage';
     await bot.consume();
     console.log('[Food] Ate ' + food.name);
   }
+  async function sleepOnCommand(id) {
+  check(id);
+
+  if (dimensionName(bot.game?.dimension) !== 'overworld') {
+    bot.chat('I can only sleep in the Overworld.');
+    return;
+  }
+
+  const positions = bot.findBlocks({
+    matching: block => block.name.endsWith('_bed'),
+    maxDistance: 16,
+    count: 16
+  }).filter(p => inside(p));
+
+  if (!positions.length) {
+    bot.chat('No nearby bed found.');
+    return;
+  }
+
+  try {
+    const p = positions[0];
+
+    await travel(p, id, 2);
+    check(id);
+
+    const bed = bot.blockAt(p);
+
+    if (!bed || !bot.isABed(bed)) {
+      bot.chat('Bed unavailable.');
+      return;
+    }
+
+    await bot.sleep(bed);
+
+    idleReason = 'Sleeping';
+
+    bot.chat('Sleeping now.');
+    console.log('[Bed] Sleeping on command');
+
+  } catch (err) {
+    if (err.message === CANCEL) throw err;
+
+    bot.chat('Unable to sleep: ' + err.message);
+  }
+}
   async function work(id) {
     check(id);
     if (!inside(bot.entity.position)) {
