@@ -1,8 +1,8 @@
 {
-  "name": "mingmingramsey-farm-bot",
+  "name": "mingmingputi-farm-bot",
   "version": "3.0.0",
   "private": true,
-  "description": "Dedicated Minecraft crop farmer with self-defense",
+  "description": "Dedicated Minecraft crop farmer",
   "main": "index.js",
   "scripts": {
     "start": "node index.js",
