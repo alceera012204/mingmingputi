@@ -581,6 +581,20 @@ if (active) active.name = 'Storage';
       return;
     }
     const enemies = eligibleThreats();
+    if (bot.isSleeping) {
+  if (!active && (bedRequest === 'wake' || enemies.length)) {
+    bedRequest = null;
+
+    run('Wake', async () => {
+      await bot.wake();
+
+      idleReason = 'Awake';
+      bot.chat('I am awake.');
+    });
+  }
+
+  return;
+}
     if (enemies.length) {
       if (active && active.name !== 'Defense' && active.id === generation) interrupt();
       if (!active) run('Defense', id => defend(enemies.find(e => e.name === 'creeper') || enemies[0], id));
