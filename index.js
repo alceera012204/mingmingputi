@@ -13,7 +13,7 @@ const options = {
   height: bounded(config.farm['vertical-range'], 12, 2, 32),
   scanRadius: bounded(config.farm['scan-radius'], 16, 4, 24),
   scanInterval: bounded(config.farm['scan-interval-ms'], 8000, 4000, 60000),
-  batch: bounded(config.farm['batch-size'], 8, 1, 16),
+  batch: bounded(config.farm['batch-size'], 32, 1, 32),
   storageRadius: bounded(config.farm['storage-radius'], 32, 4, 64),
   seedReserve: bounded(config.farm['seed-reserve'], 16, 4, 64),
   foodReserve: bounded(config.farm['food-reserve'], 24, 4, 64),
