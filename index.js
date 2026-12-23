@@ -33,6 +33,7 @@ const CHUNK_READY_DELAY = 2000;
 function makeSession(bot, { Movements, goals }, clock = Date.now) {
   const home = config.home;
   let alive = true, active = null, generation = 0, nextFarm = 0;
+  let bedRequest = null;
   let nextAttack = 0, nextRetreat = 0, nextEat = 0, nextStorage = 0, shield = false;
   let container = null, ticker = null, idleReason = 'Waiting for world', nextNotice = 0;
   let harvested = 0, planted = 0, stored = 0, lastStatus = 0, chestCursor = 0;
