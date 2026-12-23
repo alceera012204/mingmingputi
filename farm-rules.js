@@ -57,6 +57,7 @@ function bestWeapon(items) {
 }
 function matchingChest(items, name) {
   // Do not mix unrelated item types or take anything from arbitrary chests.
-  return items.length === 0 || items.some(i => i.name === name);
+  return items.length > 0 &&
+    items.every(i => i.name === name);
 }
 module.exports = { CROPS, FARM_ITEMS, EDIBLE, HOSTILES, dimensionName, keyOf, isAir, mature, inArea, total, surplus, reserve, chooseFood, bestWeapon, matchingChest, materialRank };
