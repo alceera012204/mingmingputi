@@ -603,6 +603,11 @@ if (active) active.name = 'Storage';
     lowerShield();
     if (active) return;
     // Never let farm movement interfere with eating or self-defense.
+    if (bedRequest === 'sleep') {
+  bedRequest = null;
+  run('Sleep', sleepOnCommand);
+  return;
+}
     if (correctDimension() && config.defense['auto-eat'] && bot.food < 18 && clock() >= nextEat) {
       nextEat = clock() + 2000;
       if (chooseFood(items(), bot.registry, bot.food, options.seedReserve)) {
