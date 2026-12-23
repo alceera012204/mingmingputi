@@ -1,21 +1,15 @@
 {
-  "name": "minecraft-afk-bot",
-  "version": "2.2",
-  "description": "Robust AFK bot for Minecraft servers with infinite uptime.",
+  "name": "mingmingramsey-farm-bot",
+  "version": "3.0.0",
+  "private": true,
+  "description": "Dedicated Minecraft crop farmer with self-defense",
   "main": "index.js",
   "scripts": {
     "start": "node index.js",
-    "test": "node --check index.js"
+    "test": "node --check index.js && node --test farm.test.js"
   },
-  "author": "Lamgerr",
-  "license": "MIT",
   "dependencies": {
-    "express": "^4.18.1",
-    "minecraft-data": "latest",
-"mineflayer": "4.39.1",
-    "mineflayer-pathfinder": "latest"
-  },
-  "devDependencies": {
-    "eslint": "^10.8.1"
+    "mineflayer": "4.39.1",
+    "mineflayer-pathfinder": "2.4.5"
   }
 }
