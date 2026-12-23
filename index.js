@@ -3,6 +3,10 @@
 const http = require('node:http');
 const config = require('./settings.json');
 const R = require('./farm-rules');
+const {
+  rememberChest,
+  getRememberedItem
+} = require('./chest-memory');
 const { CROPS, FARM_ITEMS, HOSTILES, dimensionName, keyOf, isAir, mature, inArea,
   total, surplus, chooseFood, bestWeapon, matchingChest, materialRank } = R;
 
