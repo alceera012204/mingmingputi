@@ -625,13 +625,67 @@ if (active) active.name = 'Storage';
     health: bot.health, hunger: bot.food, harvested, replanted: planted, stored,
     pendingPlots: plotMemory.size });
   function onChat(username, text) {
-    if (username === bot.username || !/^(ai|mingmingputi)\s+status[!?]?$/i.test(text.trim())) return;
-    if (clock() - lastStatus < 5000 || !ready()) return;
-    lastStatus = clock();
-    const s = status();
-    bot.chat('Farm | ' + s.task + ' | HP ' + s.health + '/20 | Food ' + s.hunger +
-      '/20 | Harvested ' + harvested + ' | Replanted ' + planted + ' | Stored ' + stored);
+    function onChat(username, text) {
+  if (username === bot.username || !ready()) return;
+
+  const match = text.trim().match(
+    /^baby\s+(status|sleep|wake|wake up|help|controls|commands)[!?]?$/i
+  );
+
+  if (!match) return;
+
+  const command = match[1].toLowerCase();
+
+  if (command === 'sleep') {
+    if (bot.isSleeping) {
+      bot.chat('I am already sleeping.');
+      return;
+    }
+
+    bedRequest = 'sleep';
+    bot.chat('I will sleep after my current task.');
+    return;
   }
+
+  if (command === 'wake' || command === 'wake up') {
+    bedRequest = bot.isSleeping ? 'wake' : null;
+
+    if (!bot.isSleeping) {
+      bot.chat('I am already awake.');
+    }
+
+    return;
+  }
+
+  if (
+    command === 'help' ||
+    command === 'controls' ||
+    command === 'commands'
+  ) {
+    bot.chat(
+      'Commands: baby sleep, baby wake up, baby status, baby help'
+    );
+    return;
+  }
+
+  if (command === 'status') {
+    if (clock() - lastStatus < 5000) return;
+
+    lastStatus = clock();
+
+    const s = status();
+
+    bot.chat(
+      'Farm | ' +
+      (bot.isSleeping ? 'Sleeping' : s.task) +
+      ' | HP ' + s.health + '/20' +
+      ' | Food ' + s.hunger + '/20' +
+      ' | Harvested ' + harvested +
+      ' | Replanted ' + planted +
+      ' | Stored ' + stored
+    );
+  }
+}
   function onDeath() { interrupt(); idleReason = 'Waiting for respawn'; }
   function close() {
     alive = false;
