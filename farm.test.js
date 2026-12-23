@@ -25,7 +25,7 @@ test('storage keeps seed and food reserves and never deposits equipment', () => 
   assert.equal(R.surplus([{name:'wheat_seeds',count:40}],'wheat_seeds',cfg),24);
   assert.equal(R.surplus([{name:'carrot',count:30}],'carrot',cfg),6);
   assert.equal(R.surplus([{name:'iron_sword',count:1}],'iron_sword',cfg),0);
-  assert.equal(R.matchingChest([], 'carrot'),true);
+  assert.equal(R.matchingChest([], 'carrot'),false);
   assert.equal(R.matchingChest([{name:'wheat'}], 'carrot'),false);
 });
 test('food selection excludes seeds, avoids seed reserve unless desperate', () => {
