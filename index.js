@@ -581,6 +581,27 @@ function main() {
     res.end('Not found');
   });
   server.listen(Number(process.env.PORT) || 5000, '0.0.0.0');
+  const hostUrl = process.env.RENDER_EXTERNAL_URL;
+
+let keepAliveTimer = null;
+
+if (hostUrl) {
+  keepAliveTimer = setInterval(async () => {
+    try {
+      const response = await fetch(hostUrl + '/ping', {
+        signal: AbortSignal.timeout(10000)
+      });
+
+      await response.text();
+
+      console.log('[KeepAlive] Ping status:', response.status);
+    } catch (err) {
+      console.log('[KeepAlive] Ping failed:', err.message);
+    }
+  }, 10 * 60 * 1000);
+
+  console.log('[KeepAlive] Enabled: every 10 minutes');
+}
   function schedule(reason) {
     if (stopping || !config.reconnect.enabled || reconnectTimer) return;
     const min = bounded(config.reconnect['min-delay-ms'],5000,2000,60000);
@@ -629,6 +650,7 @@ function main() {
     spawnTimer = setTimeout(() => { if (bot === instance && !session) instance.end(); }, 90000);
   }
   function shutdown() {
+    clearInterval(keepAliveTimer);
     stopping = true;
     clearTimeout(reconnectTimer); clearTimeout(spawnTimer);
     session?.close();
