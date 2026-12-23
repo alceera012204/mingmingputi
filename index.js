@@ -249,6 +249,9 @@ function makeSession(bot, { Movements, goals }, clock = Date.now) {
     );
 
   if (!wanted().length) return;
+    nextStorage = clock() + 30000;
+
+if (active) active.name = 'Storage';
 
   const positions = chestPositions();
 
