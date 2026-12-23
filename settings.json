@@ -1,0 +1,98 @@
+{
+  "name": "mingmingramsey",
+  "bot-account": {
+    "username": "mingmingramsey",
+    "password": "",
+    "type": "offline"
+  },
+"server": {
+  "ip": "alceera.aternos.me",
+  "port": 58473,
+  "version": "1.21.4",
+  "try-creative": false
+},
+"position": {
+  "enabled": false,
+  "x": 0,
+  "y": 100,
+  "z": 0
+},
+"utils": {
+  "auto-auth": {
+    "enabled": false,
+    "password": ""
+  },
+  "anti-afk": {
+    "enabled": false,
+    "sneak": false
+  },
+  "chat-messages": {
+    "enabled": false,
+    "repeat": false,
+    "repeat-delay": 120,
+    "messages": []
+  },
+  "chat-log": true,
+  "auto-reconnect": true,
+  "auto-reconnect-delay": 2000,
+  "max-reconnect-delay": 120000
+},
+"movement": {
+  "enabled": false,
+  "circle-walk": {
+    "enabled": false,
+    "radius": 4,
+    "speed": 3000
+  },
+  "look-around": {
+    "enabled": false,
+    "interval": 5000
+  },
+  "random-jump": {
+    "enabled": false,
+    "interval": 10000
+  }
+
+  },
+
+"home": {
+  "enabled": true,
+  "x": 853,
+  "y": 62,
+  "z": 1237,
+  "dimension": "overworld",
+  "patrol-radius": 100,
+"patrol-interval": 8000
+},
+"modules": {
+  "avoidMobs": false,
+  "combat": true,
+  "beds": false,
+  "chat": true,
+  "console-commands": true,
+  "farming": true
+},
+
+  "combat": {
+    "attack-mobs": true,
+    "auto-eat": true
+  },
+"beds": {
+  "pick-up-day": false,
+  "place-night": false,
+"auto-sleep": false
+},
+  "discord": {
+    "enabled": false,
+    "webhookUrl": "YOUR_DISCORD_WEBHOOK_URL_HERE",
+    "events": {
+      "connect": true,
+      "disconnect": true,
+      "chat": false
+    }
+  },
+  "chat": {
+    "respond": true,
+    "tpWhitelist": ["YourMinecraftUsername"]
+  }
+}
