@@ -625,7 +625,6 @@ if (active) active.name = 'Storage';
     health: bot.health, hunger: bot.food, harvested, replanted: planted, stored,
     pendingPlots: plotMemory.size });
   function onChat(username, text) {
-    function onChat(username, text) {
   if (username === bot.username || !ready()) return;
 
   const match = text.trim().match(
