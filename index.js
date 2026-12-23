@@ -442,7 +442,7 @@ function makeSession(bot, { Movements, goals }, clock = Date.now) {
     health: bot.health, hunger: bot.food, harvested, replanted: planted, stored,
     pendingPlots: plotMemory.size });
   function onChat(username, text) {
-    if (username === bot.username || !/^(ai|mingmingramsey)\s+status[!?]?$/i.test(text.trim())) return;
+    if (username === bot.username || !/^(ai|mingmingputi)\s+status[!?]?$/i.test(text.trim())) return;
     if (clock() - lastStatus < 5000 || !ready()) return;
     lastStatus = clock();
     const s = status();
