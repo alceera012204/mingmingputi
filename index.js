@@ -239,7 +239,7 @@ function makeSession(bot, { Movements, goals }, clock = Date.now) {
       .sort((a,b) => bot.entity.position.distanceTo(a) - bot.entity.position.distanceTo(b));
   }
   async function store(id) {
-  nextStorage = clock() + 30000;
+  
 
   const dimension = bot.game?.dimension;
 
