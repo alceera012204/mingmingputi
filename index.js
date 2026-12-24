@@ -711,7 +711,7 @@ function afkTick() {
       run('Farm', work);
     }
   }
-  cconst status = () => ({
+  const status = () => ({
   connected: alive,
   mode: mode.afk ? 'AFK' : 'Normal',
   task: active?.name || idleReason,
