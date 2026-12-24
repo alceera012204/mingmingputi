@@ -867,7 +867,10 @@ if (
 function main() {
   const mineflayer = require('mineflayer');
   const pf = require('mineflayer-pathfinder');
-  const mode = { afk: false };
+  const mode = {
+  afk: false,
+  lastBed: null
+};
   let periodicReconnectTimer = null;
   let bot = null, session = null, reconnectTimer = null, spawnTimer = null, attempts = 0, stopping = false;
   const server = http.createServer((req,res) => {
