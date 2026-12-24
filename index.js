@@ -950,6 +950,7 @@ if (config.reconnect['periodic-enabled']) {
     spawnTimer = setTimeout(() => { if (bot === instance && !session) instance.end(); }, 90000);
   }
   function shutdown() {
+    clearTimeout(periodicReconnectTimer);
     clearInterval(keepAliveTimer);
     stopping = true;
     clearTimeout(reconnectTimer); clearTimeout(spawnTimer);
