@@ -711,9 +711,17 @@ function afkTick() {
       run('Farm', work);
     }
   }
-  const status = () => ({connected: alive, mode: mode.afk ? 'AFK' : 'Normal', || idleReason,
-    health: bot.health, hunger: bot.food, harvested, replanted: planted, stored,
-    pendingPlots: plotMemory.size });
+  cconst status = () => ({
+  connected: alive,
+  mode: mode.afk ? 'AFK' : 'Normal',
+  task: active?.name || idleReason,
+  health: bot.health,
+  hunger: bot.food,
+  harvested,
+  replanted: planted,
+  stored,
+  pendingPlots: plotMemory.size
+});
   function onChat(username, text) {
   if (username === bot.username || !ready()) return;
 
