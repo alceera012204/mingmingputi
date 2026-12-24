@@ -640,7 +640,7 @@ function afkTick() {
     pos.z - (Math.floor(p.z) + 0.5)
   );
 
-  if (!afkArrived || distance > 0.9) {
+  if (!afkArrived || distance > 2) {
     if (clock() >= nextAfkTravel) {
       nextAfkTravel = clock() + 10000;
       run('AFK Navigation', goToAfkPosition);
