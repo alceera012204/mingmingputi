@@ -804,7 +804,7 @@ if (
     command === 'commands'
   ) {
     bot.chat(
-      'Commands: baby sleep, baby wake up, baby status, baby help'
+      'Commands: baby afk, baby resume, baby sleep, baby wake up, baby status, baby help'
     );
     return;
   }
