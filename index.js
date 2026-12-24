@@ -849,6 +849,8 @@ if (
 function main() {
   const mineflayer = require('mineflayer');
   const pf = require('mineflayer-pathfinder');
+  const mode = { afk: false };
+  let periodicReconnectTimer = null;
   let bot = null, session = null, reconnectTimer = null, spawnTimer = null, attempts = 0, stopping = false;
   const server = http.createServer((req,res) => {
     if (req.url === '/ping') { res.end('pong'); return; }
