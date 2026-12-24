@@ -927,6 +927,21 @@ if (hostUrl) {
       if (bot !== instance || stopping) return;
       clearTimeout(spawnTimer);
       attempts = 0;
+      clearTimeout(periodicReconnectTimer);
+
+if (config.reconnect['periodic-enabled']) {
+  periodicReconnectTimer = setTimeout(() => {
+    if (bot !== instance || stopping) return;
+
+    console.log('[Bot] Scheduled 10-minute reconnect.');
+
+    session?.close();
+    session = null;
+
+    instance.end();
+
+  }, config.reconnect['periodic-interval-ms']);
+}
       try { session = makeSession(instance, pf, Date.now, mode); session.start(); }
       catch (err) { console.log('[Bot] Setup failed: ' + err.message); instance.end(); }
     });
