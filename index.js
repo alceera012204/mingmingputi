@@ -580,6 +580,83 @@ if (active) active.name = 'Storage';
     if (clock() >= nextStorage) await store(id);
     idleReason = 'Waiting for mature crops';
   }
+  async function goToAfkPosition(id) {
+  if (bot.isSleeping) {
+    await bot.wake();
+  }
+
+  if (!ready() || id !== generation || !mode.afk) {
+    throw new Error(CANCEL);
+  }
+
+  const p = config.afk.position;
+
+  const goal = new goals.GoalBlock(
+    Math.floor(p.x),
+    Math.floor(p.y),
+    Math.floor(p.z)
+  );
+
+  bot.pathfinder.setMovements(move);
+
+  await bot.pathfinder.goto(goal);
+
+  if (!ready() || id !== generation || !mode.afk) {
+    throw new Error(CANCEL);
+  }
+
+  afkArrived = true;
+  nextCrouch = clock();
+
+  idleReason = 'AFK Mode';
+
+  console.log('[AFK] Standing at designated position.');
+}
+
+function afkTick() {
+  if (active) return;
+
+  if (!correctDimension()) {
+    idleReason = 'AFK: Wrong dimension';
+    return;
+  }
+
+  const p = config.afk.position;
+  const pos = bot.entity.position;
+
+  const distance = Math.hypot(
+    pos.x - (Math.floor(p.x) + 0.5),
+    pos.y - Math.floor(p.y),
+    pos.z - (Math.floor(p.z) + 0.5)
+  );
+
+  if (!afkArrived || distance > 0.9) {
+    if (clock() >= nextAfkTravel) {
+      nextAfkTravel = clock() + 10000;
+      run('AFK Navigation', goToAfkPosition);
+    }
+    return;
+  }
+
+  idleReason = 'AFK Mode';
+
+  if (crouchUntil && clock() >= crouchUntil) {
+    bot.setControlState('sneak', false);
+    crouchUntil = 0;
+  }
+
+  if (!crouchUntil && clock() >= nextCrouch) {
+    bot.setControlState('sneak', true);
+
+    crouchUntil = clock() +
+      config.afk['crouch-duration-ms'];
+
+    nextCrouch = clock() +
+      config.afk['crouch-interval-ms'];
+
+    console.log('[AFK] Periodic crouch.');
+  }
+}
   function tick() {
     if (!ready()) return;
     if (active && clock() - active.started > 120000) {
