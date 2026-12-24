@@ -36,9 +36,19 @@
     "retreat-health": 8,
     "auto-eat": true
   },
-  "reconnect": {
-    "enabled": true,
-    "min-delay-ms": 5000,
-    "max-delay-ms": 120000
-  }
+  "afk": {
+  "position": {
+    "x": 853,
+    "y": 62,
+    "z": 1237
+  },
+  "crouch-interval-ms": 30000,
+  "crouch-duration-ms": 1000
+},
+"reconnect": {
+  "enabled": true,
+  "min-delay-ms": 5000,
+  "max-delay-ms": 120000,
+  "periodic-enabled": true,
+  "periodic-interval-ms": 600000
 }
