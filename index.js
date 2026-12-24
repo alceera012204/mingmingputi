@@ -724,6 +724,58 @@ function afkTick() {
   if (!match) return;
 
   const command = match[1].toLowerCase();
+    if (command === 'afk') {
+  if (mode.afk) {
+    bot.chat('AFK mode is already enabled.');
+    return;
+  }
+
+  mode.afk = true;
+  bedRequest = null;
+
+  afkArrived = false;
+  nextAfkTravel = 0;
+  nextCrouch = 0;
+  crouchUntil = 0;
+
+  interrupt();
+
+  idleReason = 'Entering AFK Mode';
+
+  bot.chat('AFK mode enabled. Returning to my bed.');
+
+  console.log('[AFK] Mode enabled.');
+  return;
+}
+
+if (command === 'resume') {
+  if (!mode.afk) {
+    bot.chat('Normal mode is already enabled.');
+    return;
+  }
+
+  mode.afk = false;
+  afkArrived = false;
+  crouchUntil = 0;
+
+  interrupt();
+
+  nextFarm = clock();
+  idleReason = 'Normal Mode';
+
+  bot.chat('Normal mode restored.');
+
+  console.log('[AFK] Mode disabled.');
+  return;
+}
+
+if (
+  mode.afk &&
+  !['status', 'help', 'controls', 'commands'].includes(command)
+) {
+  bot.chat('AFK mode active. Use baby resume first.');
+  return;
+}
 
   if (command === 'sleep') {
     if (bot.isSleeping) {
