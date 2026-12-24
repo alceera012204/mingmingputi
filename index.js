@@ -598,12 +598,13 @@ console.log('[Bed] Saved last bed:', mode.lastBed);
     throw new Error(CANCEL);
   }
 
-  const p = config.afk.position;
+  const p = mode.lastBed || config.afk.position;
 
-  const goal = new goals.GoalBlock(
-    Math.floor(p.x),
-    Math.floor(p.y),
-    Math.floor(p.z)
+  const goal = new goals.GoalNear(
+  Math.floor(p.x),
+  Math.floor(p.y),
+  Math.floor(p.z),
+  1
   );
 
   bot.pathfinder.setMovements(move);
