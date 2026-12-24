@@ -499,6 +499,15 @@ if (active) active.name = 'Storage';
 
     await bot.sleep(bed);
 
+mode.lastBed = {
+  x: bed.position.x,
+  y: bed.position.y,
+  z: bed.position.z,
+  dimension: dimensionName(bot.game?.dimension)
+};
+
+console.log('[Bed] Saved last bed:', mode.lastBed);
+
     idleReason = 'Sleeping';
 
     bot.chat('Sleeping now.');
