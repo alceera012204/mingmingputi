@@ -666,6 +666,10 @@ function afkTick() {
       bot.end();
       return;
     }
+    if (mode.afk) {
+  afkTick();
+  return;
+}
     const enemies = eligibleThreats();
     if (bot.isSleeping) {
   if (!active && (bedRequest === 'wake' || enemies.length)) {
