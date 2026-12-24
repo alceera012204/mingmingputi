@@ -631,7 +631,7 @@ function afkTick() {
     return;
   }
 
-  const p = config.afk.position;
+  const p = mode.lastBed || config.afk.position;
   const pos = bot.entity.position;
 
   const distance = Math.hypot(
