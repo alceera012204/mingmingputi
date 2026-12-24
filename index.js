@@ -718,7 +718,7 @@ function afkTick() {
   if (username === bot.username || !ready()) return;
 
   const match = text.trim().match(
-    /^baby\s+(status|sleep|wake|wake up|help|controls|commands)[!?]?$/i
+    /^baby\s+(afk|resume|status|sleep|wake|wake up|help|controls|commands)[!?]?$/i
   );
 
   if (!match) return;
