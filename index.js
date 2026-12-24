@@ -30,7 +30,12 @@ const WAIT = ms => new Promise(resolve => setTimeout(resolve, ms));
 const CANCEL = 'Task interrupted';
 const CHUNK_READY_DELAY = 2000;
 
-function makeSession(bot, { Movements, goals }, clock = Date.now) {
+function makeSession(
+  bot,
+  { Movements, goals },
+  clock = Date.now,
+  mode = { afk: false }
+) {
   const home = config.home;
   let alive = true, active = null, generation = 0, nextFarm = 0;
   let bedRequest = null;
