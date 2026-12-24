@@ -918,6 +918,8 @@ if (hostUrl) {
     instance.on('kicked', why => { reason = typeof why === 'string' ? why : JSON.stringify(why); console.log('[Bot] Kicked: ' + reason); });
     instance.once('end', why => {
       if (bot !== instance) return;
+      clearTimeout(periodicReconnectTimer);
+      periodicReconnectTimer = null;
       clearTimeout(spawnTimer);
       session?.close(); session = null; bot = null;
       console.log('[Bot] Disconnected: ' + (reason || why || 'unknown'));
