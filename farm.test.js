@@ -141,3 +141,14 @@ test('expanded crop maturity rules', () => {
   assert.equal(R.mature(b('torchflower_crop',{age:1})),false);
   assert.equal(R.mature(b('torchflower',{})),true);
 });
+
+test('fruit detection accepts mature stems and correctly facing attached stems', () => {
+  const stem = (name, props) => ({name, getProperties: () => props});
+  for (const fruit of ['pumpkin','melon']) {
+    assert.equal(R.matchesFruitStem(fruit, stem(fruit+'_stem',{age:7}), 'west'),true);
+    assert.equal(R.matchesFruitStem(fruit, stem(fruit+'_stem',{age:6}), 'west'),false);
+    assert.equal(R.matchesFruitStem(fruit, stem('attached_'+fruit+'_stem',{facing:'west'}), 'west'),true);
+    assert.equal(R.matchesFruitStem(fruit, stem('attached_'+fruit+'_stem',{facing:'east'}), 'west'),false);
+    assert.equal(R.matchesFruitStem(fruit, null, 'west'),false);
+  }
+});

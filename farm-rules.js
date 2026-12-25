@@ -74,9 +74,16 @@ function bestWeapon(items) {
     (materialRank[b.name.split('_')[0]] || 0) - (materialRank[a.name.split('_')[0]] || 0) ||
     (a.durabilityUsed || 0) - (b.durabilityUsed || 0))[0];
 }
+function matchesFruitStem(fruit, stem, facing) {
+  const rule = CROPS[fruit];
+  if (rule?.mode !== 'fruit' || !stem) return false;
+  const props = stem.getProperties?.() || {};
+  return (stem.name === rule.stem && props.facing === facing) ||
+    (stem.name === fruit + '_stem' && Number(props.age) === 7);
+}
 function matchingChest(items, name) {
   // Do not mix unrelated item types or take anything from arbitrary chests.
   return items.length > 0 &&
     items.every(i => i.name === name);
 }
-module.exports = { CROPS, FARM_ITEMS, EDIBLE, HOSTILES, dimensionName, keyOf, isAir, mature, inArea, total, surplus, reserve, chooseFood, bestWeapon, matchingChest, materialRank };
+module.exports = { matchesFruitStem, CROPS, FARM_ITEMS, EDIBLE, HOSTILES, dimensionName, keyOf, isAir, mature, inArea, total, surplus, reserve, chooseFood, bestWeapon, matchingChest, materialRank };

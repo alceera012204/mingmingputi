@@ -15,7 +15,7 @@ const bounded = (value, fallback, min, max) => Number.isFinite(Number(value))
 const options = {
   radius: bounded(config.farm.radius, 32, 4, 64),
   height: bounded(config.farm['vertical-range'], 12, 2, 32),
-  scanRadius: bounded(config.farm['scan-radius'], 16, 4, 24),
+  scanRadius: bounded(config.farm['scan-radius'], 32, 4, 32),
   scanInterval: bounded(config.farm['scan-interval-ms'], 8000, 4000, 60000),
   batch: bounded(config.farm['batch-size'], 32, 1, 32),
   storageRadius: bounded(config.farm['storage-radius'], 32, 4, 64),
@@ -193,13 +193,13 @@ function makeSession(
     return b?.name === crop || (crop === 'torchflower' && b?.name === 'torchflower_crop');
   }
   function harvestable(b) {
-    if (!mature(b) || !inside(b.position)) return false;
+    if (!b?.position || !mature(b) || !inside(b.position)) return false;
     const r = CROPS[b.name], p = b.position;
     if (r.mode === 'fruit') {
       const dirs = [[1,0,'west'],[-1,0,'east'],[0,1,'north'],[0,-1,'south']];
       return dirs.some(([x,z,f]) => {
         const stem = bot.blockAt(p.offset(x,0,z));
-        return stem?.name === r.stem && stem.getProperties?.()?.facing === f;
+        return inside(p.offset(x,0,z)) && R.matchesFruitStem(b.name, stem, f);
       });
     }
     if (r.mode === 'column' || r.mode === 'kelp') {
@@ -210,7 +210,7 @@ function makeSession(
   }
   async function harvest(p, id) {
     check(id);
-    await travel(p, id, 1);
+    await travel(p, id, 2);
     check(id);
     const block = bot.blockAt(p);
     if (!inside(p) || !mature(block) || (!['pick','berries'].includes(CROPS[block.name].mode) && !bot.canDigBlock(block))) return false;
@@ -237,7 +237,12 @@ function makeSession(
       rememberPlot(p, crop);
       plotMemory.get(keyOf(p)).support = support;
     }
-    if (bot.heldItem && /_(sword|axe|pickaxe|shovel|hoe)$/.test(bot.heldItem.name)) {
+    if (rule.mode === 'fruit') {
+      const axe = items().filter(i => i.name.endsWith('_axe')).sort((a,b) => (materialRank[b.name.split('_')[0]] || 0) - (materialRank[a.name.split('_')[0]] || 0))[0];
+      if (axe) await bot.equip(axe, 'hand');
+      check(id);
+      console.log('[Farm] Harvesting ' + crop + ' at ' + keyOf(p));
+    } else if (bot.heldItem && /_(sword|axe|pickaxe|shovel|hoe)$/.test(bot.heldItem.name)) {
       await bot.unequip('hand');
       check(id);
     }
@@ -249,7 +254,12 @@ function makeSession(
     check(id);
     try { await collectDrops(p, id); } catch (err) { if (err.message === CANCEL) throw err; }
     check(id);
-    if (['fruit','column','kelp'].includes(rule.mode)) return true;
+    if (rule.mode === 'fruit') {
+      if (bot.blockAt(p)?.name === crop) return false;
+      console.log('[Farm] Harvested ' + crop + '; stem preserved');
+      return true;
+    }
+    if (['column','kelp'].includes(rule.mode)) return true;
     if (await plant(p, crop, id)) console.log('[Farm] Harvested and replanted ' + crop);
     else notice('Waiting for seeds to replant ' + crop);
     return true;
@@ -391,11 +401,11 @@ if (active) active.name = 'Storage';
             break;
           }
 
-          const amount = surplus(items(), name, options);
+          const amount = surplus(chest.items(), name, options);
 
           if (amount <= 0) break;
 
-          const item = items().find(i => i.name === name);
+          const item = chest.items().find(i => i.name === name);
 
           if (!item) break;
 
@@ -581,7 +591,7 @@ console.log('[Bed] Saved last bed:', mode.lastBed);
     const desperate = bot.food <= 6 && !chooseFood(items(), bot.registry, bot.food, options.seedReserve);
     if (desperate) {
       const p = bot.findBlocks({
-        matching: b => harvestable(b) && ['carrots', 'potatoes', 'beetroots', 'sweet_berry_bush', 'cave_vines', 'cave_vines_plant', 'melon'].includes(b.name),
+        useExtraInfo: true, matching: b => harvestable(b) && ['carrots', 'potatoes', 'beetroots', 'sweet_berry_bush', 'cave_vines', 'cave_vines_plant', 'melon'].includes(b.name),
         maxDistance: options.scanRadius, count: 16
       }).filter(p => inside(p) && available(p))[0];
       if (!p || bot.inventory.emptySlotCount() < 1) {
@@ -608,7 +618,7 @@ console.log('[Bed] Saved last bed:', mode.lastBed);
         } catch (err) { if (err.message === CANCEL) throw err; defer(m.position); }
         continue;
       }
-      const p = bot.findBlocks({ matching: harvestable, maxDistance: options.scanRadius, count: 32 })
+      const p = bot.findBlocks({ matching: harvestable, useExtraInfo: true, maxDistance: options.scanRadius, count: 32 })
         .filter(p => inside(p) && available(p))
         .sort((a,b) => bot.entity.position.distanceTo(a)-bot.entity.position.distanceTo(b))[0];
       if (!p) {
