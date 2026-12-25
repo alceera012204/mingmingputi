@@ -128,3 +128,16 @@ test('wrong dimension prevents crop operations', async()=>{
   assert.equal(s.status().task,'Wrong dimension; farming paused');
   s.close();
 });
+
+test('expanded crop maturity rules', () => {
+  const b = (name, props) => ({name, getProperties: () => props});
+  assert.equal(R.mature(b('sweet_berry_bush',{age:2})),false);
+  assert.equal(R.mature(b('sweet_berry_bush',{age:3})),true);
+  assert.equal(R.mature(b('cave_vines',{berries:false})),false);
+  assert.equal(R.mature(b('cave_vines_plant',{berries:true})),true);
+  assert.equal(R.mature(b('cocoa',{age:2})),true);
+  assert.equal(R.mature(b('pitcher_crop',{age:4,half:'upper'})),false);
+  assert.equal(R.mature(b('pitcher_crop',{age:4,half:'lower'})),true);
+  assert.equal(R.mature(b('torchflower_crop',{age:1})),false);
+  assert.equal(R.mature(b('torchflower',{})),true);
+});

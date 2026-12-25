@@ -5,7 +5,20 @@ const CROPS = Object.freeze({
   carrots: { age: 7, seed: 'carrot', soil: 'farmland', produce: 'carrot' },
   potatoes: { age: 7, seed: 'potato', soil: 'farmland', produce: 'potato' },
   beetroots: { age: 3, seed: 'beetroot_seeds', soil: 'farmland', produce: 'beetroot' },
-  nether_wart: { age: 3, seed: 'nether_wart', soil: 'soul_sand', produce: 'nether_wart' }
+  nether_wart: { age: 3, seed: 'nether_wart', soil: 'soul_sand', produce: 'nether_wart' },
+  sweet_berry_bush: { age: 3, seed: 'sweet_berries', produce: 'sweet_berries', mode: 'pick' },
+  cave_vines: { seed: 'glow_berries', produce: 'glow_berries', mode: 'berries' },
+  cave_vines_plant: { seed: 'glow_berries', produce: 'glow_berries', mode: 'berries' },
+  pumpkin: { seed: 'pumpkin_seeds', produce: 'pumpkin', mode: 'fruit', stem: 'attached_pumpkin_stem' },
+  melon: { seed: 'melon_seeds', produce: 'melon_slice', mode: 'fruit', stem: 'attached_melon_stem' },
+  sugar_cane: { seed: 'sugar_cane', produce: 'sugar_cane', mode: 'column' },
+  cactus: { seed: 'cactus', produce: 'cactus', mode: 'column' },
+  bamboo: { seed: 'bamboo', produce: 'bamboo', mode: 'column' },
+  kelp: { seed: 'kelp', produce: 'kelp', mode: 'kelp' },
+  kelp_plant: { seed: 'kelp', produce: 'kelp', mode: 'kelp' },
+  cocoa: { age: 2, seed: 'cocoa_beans', produce: 'cocoa_beans', mode: 'cocoa' },
+  torchflower: { seed: 'torchflower_seeds', produce: 'torchflower', soil: 'farmland', mode: 'flower' },
+  pitcher_crop: { age: 4, seed: 'pitcher_pod', produce: 'pitcher_plant', soil: 'farmland' }
 });
 const FARM_ITEMS = new Set(Object.values(CROPS).flatMap(r => [r.seed, r.produce]));
 const EDIBLE = new Set([
@@ -26,7 +39,13 @@ const materialRank = { golden: 1, wooden: 2, stone: 3, iron: 4, diamond: 5, neth
 const dimensionName = d => String(d || '').replace(/^minecraft:/, '');
 const keyOf = p => [p.x, p.y, p.z].join(',');
 const isAir = b => ['air', 'cave_air', 'void_air'].includes(b?.name);
-const mature = b => !!CROPS[b?.name] && Number(b.getProperties?.()?.age) >= CROPS[b.name].age;
+const mature = b => {
+  const r = CROPS[b?.name], props = b?.getProperties?.() || {};
+  if (!r) return false;
+  if (r.mode === 'berries') return props.berries === true || props.berries === 'true';
+  if (['column', 'kelp', 'fruit', 'flower'].includes(r.mode)) return true;
+  return props.half !== 'upper' && Number(props.age) >= r.age;
+};
 const inArea = (p, home, radius, height) => !!p &&
   Math.hypot(p.x - home.x, p.z - home.z) <= radius &&
   Math.abs(p.y - home.y) <= height;
@@ -40,7 +59,7 @@ const reserve = (name, cfg) => {
 const surplus = (items, name, cfg) => Math.max(0, total(items, name) - reserve(name, cfg));
 function chooseFood(items, registry, hunger, seedReserve) {
   return items.filter(i => EDIBLE.has(i.name) &&
-    (!['carrot','potato','beetroot'].includes(i.name) ||
+    (!['carrot','potato','beetroot','sweet_berries','glow_berries'].includes(i.name) ||
       total(items, i.name) > seedReserve || hunger <= 6))
     .sort((a, b) => score(b) - score(a))[0];
   function score(i) {

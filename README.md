@@ -40,3 +40,14 @@ Render: root directory contains package.json and index.js, build command `npm in
 The package retains the previously declared Mineflayer version 4.39.1 and pins the previously locked pathfinder version 2.4.5. The outdated package-lock.json from the old repository is intentionally not included; npm install generates a new lock if registry access is available. Remove the old package-lock.json before installing in a reused checkout.
 
 The JavaScript syntax check and nine built-in mocked tests passed. A live game connection, dependency installation, exact RAM use, and actual server movement/chest behavior have not been verified. The server's authentication mode remains the user's previous setting; use a private/authorized server.
+
+### Expanded crop support
+
+Harvest/replant: wheat, carrots, potatoes, beetroot, nether wart, cocoa,
+torchflower and pitcher crop (requires replacement seeds).
+Harvest without uprooting: sweet berries, glow berries, pumpkin and melon
+(only with matching attached stems), sugar cane, cactus, bamboo and kelp
+(leave the base intact). Existing farm bounds and dimension restrictions apply.
+Column crops and kelp are harvested above their base, not replanted on bare ground.
+Mushrooms, chorus fruit, trees and other nonstandard farms are not included.
+Live server testing is required for the newly added crop interactions.

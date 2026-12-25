@@ -154,18 +154,23 @@ function makeSession(
   async function plant(p, crop, id) {
     check(id);
     if (!inside(p)) return false;
-    const rule = CROPS[crop], soil = bot.blockAt(p.offset(0,-1,0));
-    if (!rule || soil?.name !== rule.soil || !isAir(bot.blockAt(p))) return false;
+    const rule = CROPS[crop];
+    if (!rule) return false;
+    const support = rule.mode === 'cocoa' ? plotMemory.get(keyOf(p))?.support : p.offset(0,-1,0);
+    if (!support) return false;
+    const soil = bot.blockAt(support);
+    const validSoil = b => rule.mode === 'cocoa' ? /^(stripped_)?jungle_(log|wood)$/.test(b?.name || '') : b?.name === rule.soil;
+    if (!validSoil(soil) || !isAir(bot.blockAt(p))) return false;
     const seed = items().find(i => i.name === rule.seed);
     if (!seed) return false;
     await bot.equip(seed, 'hand');
     check(id);
-    if (!isAir(bot.blockAt(p)) || bot.blockAt(soil.position)?.name !== rule.soil) return false;
+    if (!isAir(bot.blockAt(p)) || !validSoil(bot.blockAt(soil.position))) return false;
     try { await bot.placeBlock(soil, p.minus(soil.position)); } catch (err) {
-      if (bot.blockAt(p)?.name !== crop) throw err;
+      if (!plantedCrop(bot.blockAt(p), crop)) throw err;
     }
     check(id);
-    if (bot.blockAt(p)?.name !== crop) return false;
+    if (!plantedCrop(bot.blockAt(p), crop)) return false;
     planted++;
     plotMemory.delete(keyOf(p));
     return true;
@@ -184,25 +189,67 @@ function makeSession(
       await WAIT(350);
     }
   }
+  function plantedCrop(b, crop) {
+    return b?.name === crop || (crop === 'torchflower' && b?.name === 'torchflower_crop');
+  }
+  function harvestable(b) {
+    if (!mature(b) || !inside(b.position)) return false;
+    const r = CROPS[b.name], p = b.position;
+    if (r.mode === 'fruit') {
+      const dirs = [[1,0,'west'],[-1,0,'east'],[0,1,'north'],[0,-1,'south']];
+      return dirs.some(([x,z,f]) => {
+        const stem = bot.blockAt(p.offset(x,0,z));
+        return stem?.name === r.stem && stem.getProperties?.()?.facing === f;
+      });
+    }
+    if (r.mode === 'column' || r.mode === 'kelp') {
+      const below = bot.blockAt(p.offset(0,-1,0));
+      return inside(p.offset(0,-1,0)) && (r.mode === 'kelp' ? below?.name === 'kelp_plant' : below?.name === b.name);
+    }
+    return true;
+  }
   async function harvest(p, id) {
     check(id);
     await travel(p, id, 1);
     check(id);
     const block = bot.blockAt(p);
-    if (!inside(p) || !mature(block) || !bot.canDigBlock(block)) return false;
+    if (!inside(p) || !mature(block) || (!['pick','berries'].includes(CROPS[block.name].mode) && !bot.canDigBlock(block))) return false;
     const crop = block.name;
+    const rule = CROPS[crop];
+    if (!harvestable(block)) return false;
+    if (rule.mode === 'pick' || rule.mode === 'berries') {
+      if (bot.heldItem) await bot.unequip('hand');
+      check(id);
+      await bot.activateBlock(block);
+      await WAIT(500);
+      check(id);
+      if (mature(bot.blockAt(p))) return false;
+      harvested++;
+      await collectDrops(p, id);
+      return true;
+    }
+    if (rule.mode === 'cocoa') {
+      const facing = block.getProperties().facing;
+      const offsets = { north: [0,0,1], south: [0,0,-1], east: [-1,0,0], west: [1,0,0] };
+      if (!offsets[facing]) return false;
+      const support = p.offset(...offsets[facing]);
+      if (!inside(support) || !/^(stripped_)?jungle_(log|wood)$/.test(bot.blockAt(support)?.name || '')) return false;
+      rememberPlot(p, crop);
+      plotMemory.get(keyOf(p)).support = support;
+    }
     if (bot.heldItem && /_(sword|axe|pickaxe|shovel|hoe)$/.test(bot.heldItem.name)) {
       await bot.unequip('hand');
       check(id);
     }
     // Record before digging so an interrupted harvest can be repaired later.
-    rememberPlot(p, crop);
+    if (!rule.mode || rule.mode === 'flower') rememberPlot(p, crop);
     await bot.dig(block, true);
     harvested++;
     await WAIT(500);
     check(id);
     try { await collectDrops(p, id); } catch (err) { if (err.message === CANCEL) throw err; }
     check(id);
+    if (['fruit','column','kelp'].includes(rule.mode)) return true;
     if (await plant(p, crop, id)) console.log('[Farm] Harvested and replanted ' + crop);
     else notice('Waiting for seeds to replant ' + crop);
     return true;
@@ -211,7 +258,8 @@ function makeSession(
     const nearby = new Set();
     for (const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]) {
       const b = bot.blockAt(p.offset(dx,0,dz));
-      if (CROPS[b?.name]?.soil === soilName) nearby.add(b.name);
+      if (b?.name === 'torchflower_crop' && soilName === 'farmland') nearby.add('torchflower');
+      else if (CROPS[b?.name]?.soil === soilName) nearby.add(b.name);
     }
     return nearby.size === 1 ? [...nearby][0] : null;
   }
@@ -533,7 +581,7 @@ console.log('[Bed] Saved last bed:', mode.lastBed);
     const desperate = bot.food <= 6 && !chooseFood(items(), bot.registry, bot.food, options.seedReserve);
     if (desperate) {
       const p = bot.findBlocks({
-        matching: b => mature(b) && ['carrots', 'potatoes', 'beetroots'].includes(b.name),
+        matching: b => harvestable(b) && ['carrots', 'potatoes', 'beetroots', 'sweet_berry_bush', 'cave_vines', 'cave_vines_plant', 'melon'].includes(b.name),
         maxDistance: options.scanRadius, count: 16
       }).filter(p => inside(p) && available(p))[0];
       if (!p || bot.inventory.emptySlotCount() < 1) {
@@ -560,7 +608,7 @@ console.log('[Bed] Saved last bed:', mode.lastBed);
         } catch (err) { if (err.message === CANCEL) throw err; defer(m.position); }
         continue;
       }
-      const p = bot.findBlocks({ matching: mature, maxDistance: options.scanRadius, count: 32 })
+      const p = bot.findBlocks({ matching: harvestable, maxDistance: options.scanRadius, count: 32 })
         .filter(p => inside(p) && available(p))
         .sort((a,b) => bot.entity.position.distanceTo(a)-bot.entity.position.distanceTo(b))[0];
       if (!p) {
