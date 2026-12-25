@@ -934,22 +934,93 @@ if (
   }
 
   if (command === 'status') {
-    if (clock() - lastStatus < 5000) return;
+  if (clock() - lastStatus < 5000) return;
 
-    lastStatus = clock();
+  lastStatus = clock();
 
-    const s = status();
+  const s = status();
 
-    bot.chat(
-      (mode.afk ? 'AFK Mode | ' : 'Normal Mode | ') +
-      (bot.isSleeping ? 'Sleeping' : s.task) +
-      ' | HP ' + s.health + '/20' +
-      ' | Food ' + s.hunger + '/20' +
-      ' | Harvested ' + harvested +
-      ' | Replanted ' + planted +
-      ' | Stored ' + stored
+  const modeName = mode.afk
+    ? 'AFK Mode'
+    : 'Crop Farming Mode';
+
+  // Current mode and task.
+  bot.chat(
+    modeName + ' | ' +
+    (bot.isSleeping ? 'Sleeping' : s.task)
+  );
+
+  // Health and hunger.
+  bot.chat(
+    'HP ' + s.health + '/20' +
+    ' | Hunger ' + s.hunger + '/20'
+  );
+
+  // Original farming performance.
+  bot.chat(
+    'Harvested: ' + harvested +
+    ' | Replanted: ' + planted +
+    ' | Stored: ' + stored
+  );
+
+  bot.chat(
+    'Pending replants: ' + plotMemory.size
+  );
+
+  // Inventory capacity.
+  const inventory = bot.inventory.items();
+  const usedSlots = 36 - bot.inventory.emptySlotCount();
+
+  bot.chat(
+    'Inventory: ' + usedSlots + '/36 slots used'
+  );
+
+  // Equipped items.
+  const held = bot.heldItem;
+
+  const offHand = bot.inventory.slots[
+    bot.getEquipmentDestSlot('off-hand')
+  ];
+
+  bot.chat(
+    'Held item: ' + (held?.name || 'None') +
+    ' | Off-hand: ' + (offHand?.name || 'None')
+  );
+
+  // Equipped armor.
+  const armor = ['head', 'torso', 'legs', 'feet']
+    .map(slot => bot.inventory.slots[
+      bot.getEquipmentDestSlot(slot)
+    ]?.name || 'None');
+
+  bot.chat('Armor: ' + armor.join(', '));
+
+  // Combine quantities of identical items.
+  const quantities = new Map();
+
+  for (const item of inventory) {
+    quantities.set(
+      item.name,
+      (quantities.get(item.name) || 0) + item.count
     );
   }
+
+  const entries = [...quantities.entries()]
+    .sort((a, b) => a[0].localeCompare(b[0]))
+    .map(([name, count]) => name + ' x' + count);
+
+  if (!entries.length) {
+    bot.chat('Inventory is empty.');
+    return;
+  }
+
+  // Display three item types per message.
+  for (let i = 0; i < entries.length; i += 3) {
+    bot.chat(entries.slice(i, i + 3).join(', '));
+  }
+
+  return;
+}
 }
   function onDeath() { interrupt(); idleReason = 'Waiting for respawn'; }
   function close() {
