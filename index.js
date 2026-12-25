@@ -42,6 +42,7 @@ function makeSession(
   let nextCrouch = 0;
   let crouchUntil = 0;
   let nextAfkTravel = 0;
+  let nextAfkSleep = 0;
   let afkArrived = false;
   let nextAttack = 0, nextRetreat = 0, nextEat = 0, nextStorage = 0, shield = false;
   let container = null, ticker = null, idleReason = 'Waiting for world', nextNotice = 0;
@@ -523,7 +524,7 @@ if (active) active.name = 'Storage';
     await bot.consume();
     console.log('[Food] Ate ' + food.name);
   }
-  async function sleepOnCommand(id) {
+  async function sleepOnCommand(id, automatic = false) {
   check(id);
 
   if (dimensionName(bot.game?.dimension) !== 'overworld') {
@@ -648,9 +649,7 @@ console.log('[Bed] Saved last bed:', mode.lastBed);
     idleReason = 'Waiting for mature crops';
   }
   async function goToAfkPosition(id) {
-  if (bot.isSleeping) {
-    await bot.wake();
-  }
+  if (bot.isSleeping) return;
 
   if (!ready() || id !== generation || !mode.afk) {
     throw new Error(CANCEL);
@@ -684,6 +683,11 @@ console.log('[Bed] Saved last bed:', mode.lastBed);
 function afkTick() {
   if (active) return;
 
+  if (bot.isSleeping) {
+    idleReason = 'Sleeping in AFK mode';
+    return;
+  }
+
   if (!correctDimension()) {
     idleReason = 'AFK: Wrong dimension';
     return;
@@ -707,7 +711,23 @@ function afkTick() {
   }
 
   idleReason = 'AFK Mode';
-
+  
+  const time = bot.time?.timeOfDay;
+  
+  if (
+    Number.isFinite(time) &&
+    time >= 12542 &&
+    time < 23460 &&
+    clock() >= nextAfkSleep
+  ) {
+    nextAfkSleep = clock() + 30000;
+  
+    bot.setControlState('sneak', false);
+    crouchUntil = 0;
+  
+    run('AFK Sleep', id => sleepOnCommand(id, true));
+    return;
+  }
   if (crouchUntil && clock() >= crouchUntil) {
     bot.setControlState('sneak', false);
     crouchUntil = 0;
@@ -811,6 +831,7 @@ function afkTick() {
 
   afkArrived = false;
   nextAfkTravel = 0;
+  nextAfkSleep = 0;
   nextCrouch = 0;
   crouchUntil = 0;
 
@@ -831,6 +852,7 @@ if (command === 'resume') {
   }
 
   mode.afk = false;
+  bedRequest = 'wake';
   afkArrived = false;
   crouchUntil = 0;
 
