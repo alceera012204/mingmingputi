@@ -533,10 +533,19 @@ if (active) active.name = 'Storage';
   }
 
   const positions = bot.findBlocks({
-    matching: block => block.name.endsWith('_bed'),
-    maxDistance: 16,
-    count: 16
-  }).filter(p => inside(p));
+  matching: block =>
+    block.name.endsWith('_bed') &&
+    block.getProperties?.()?.part === 'head',
+
+  maxDistance: 32,
+  count: 32
+}).filter(p => inside(p))
+  .sort((a, b) =>
+    bot.entity.position.distanceTo(a) -
+    bot.entity.position.distanceTo(b)
+  );
+
+console.log('[Bed] Detected beds: ' + positions.length);
 
   if (!positions.length) {
     bot.chat('No nearby bed found.');
@@ -575,7 +584,11 @@ console.log('[Bed] Saved last bed:', mode.lastBed);
   } catch (err) {
     if (err.message === CANCEL) throw err;
 
-    bot.chat('Unable to sleep: ' + err.message);
+    console.log('[Bed] Unable to sleep: ' + err.message);
+
+    if (!automatic) {
+      bot.chat('Unable to sleep: ' + err.message);
+    }
   }
 }
   async function work(id) {
@@ -693,6 +706,34 @@ function afkTick() {
     return;
   }
 
+  // Automatic nighttime sleeping.
+  const time = bot.time?.timeOfDay;
+
+  const isNight =
+    Number.isFinite(time) &&
+    time >= 12542 &&
+    time < 23460;
+
+  if (isNight && clock() >= nextAfkSleep) {
+    nextAfkSleep = clock() + 30000;
+
+    bot.clearControlStates();
+    crouchUntil = 0;
+
+    console.log('[AFK] Night detected: ' + time);
+
+    if (eligibleThreats().length) {
+      console.log('[AFK] Cannot sleep: hostile mobs nearby.');
+      return;
+    }
+
+    idleReason = 'Searching for bed';
+
+    run('AFK Sleep', id => sleepOnCommand(id, true));
+    return;
+  }
+
+  // Return to designated AFK position.
   const p = mode.lastBed || config.afk.position;
   const pos = bot.entity.position;
 
@@ -711,23 +752,8 @@ function afkTick() {
   }
 
   idleReason = 'AFK Mode';
-  
-  const time = bot.time?.timeOfDay;
-  
-  if (
-    Number.isFinite(time) &&
-    time >= 12542 &&
-    time < 23460 &&
-    clock() >= nextAfkSleep
-  ) {
-    nextAfkSleep = clock() + 30000;
-  
-    bot.setControlState('sneak', false);
-    crouchUntil = 0;
-  
-    run('AFK Sleep', id => sleepOnCommand(id, true));
-    return;
-  }
+
+  // Original periodic crouching preserved.
   if (crouchUntil && clock() >= crouchUntil) {
     bot.setControlState('sneak', false);
     crouchUntil = 0;
