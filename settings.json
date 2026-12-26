@@ -22,7 +22,7 @@
     "scan-interval-ms": 4000,
     "batch-size": 16,
     "repair-empty-plots": true,
-    "storage-radius": 32,
+    "storage-radius": 64,
     "storage-chests": [],
     "use-nearby-chests": true,
     "seed-reserve": 16,
