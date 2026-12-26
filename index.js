@@ -18,7 +18,7 @@ const options = {
   scanRadius: bounded(config.farm['scan-radius'], 64, 4, 128),
   scanInterval: bounded(config.farm['scan-interval-ms'], 8000, 4000, 60000),
   batch: bounded(config.farm['batch-size'], 32, 1, 32),
-  storageRadius: bounded(config.farm['storage-radius'], 32, 4, 64),
+  storageRadius: bounded(config.farm['storage-radius'], 64, 4, 128),
   seedReserve: bounded(config.farm['seed-reserve'], 16, 4, 64),
   foodReserve: bounded(config.farm['food-reserve'], 24, 4, 64),
   freeSlots: bounded(config.farm['minimum-free-slots'], 4, 1, 12),
@@ -296,17 +296,35 @@ function makeSession(
     return null;
   }
   function chestPositions() {
-    const explicit = config.farm['storage-chests'] || [];
-    const keys = new Set(explicit.map(keyOf));
-    if (!explicit.length && !config.farm['use-nearby-chests']) return [];
-    const positions = bot.findBlocks({
-      matching: b => ['chest','trapped_chest'].includes(b.name) &&
-        b.getProperties?.()?.type !== 'right',
-      maxDistance: options.storageRadius, count: 64
-    });
-    return positions.filter(p => storageInside(p) && available(p) && (!keys.size || keys.has(keyOf(p))))
-      .sort((a,b) => bot.entity.position.distanceTo(a) - bot.entity.position.distanceTo(b));
-  }
+      const explicit = config.farm['storage-chests'] || [];
+      const keys = new Set(explicit.map(keyOf));
+    
+      if (!explicit.length && !config.farm['use-nearby-chests']) {
+        return [];
+      }
+    
+      const positions = bot.findBlocks({
+        matching: b =>
+          ['chest', 'trapped_chest'].includes(b.name),
+    
+        maxDistance: options.storageRadius,
+        count: 512,
+        useExtraInfo: true
+      });
+    
+      return positions.filter(p => {
+        const block = bot.blockAt(p);
+    
+        return block &&
+          block.getProperties?.()?.type !== 'right' &&
+          storageInside(p) &&
+          available(p) &&
+          (!keys.size || keys.has(keyOf(p)));
+      }).sort((a, b) =>
+        bot.entity.position.distanceTo(a) -
+        bot.entity.position.distanceTo(b)
+      );
+    }
   async function store(id) {
   
 
